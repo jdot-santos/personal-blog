@@ -1,6 +1,6 @@
 ---
 created: 2026-10-27
-updated: 2026-10-27
+updated: 2026-12-29
 repo: personal-blog
 source_commit: d39c26b
 source_branch: main
@@ -22,7 +22,7 @@ Staleness check: `git rev-list --count d39c26b..HEAD`.
 - **Entry points:** `layouts/index.html:1` (home, 6 section partials), `layouts/_default/single.html:1` (posts), `layouts/_default/index.json:1` (search data, enabled by `home = ["HTML","RSS","JSON"]` in `config.toml`). No server, queue or cron.
 - **Commands that run:** CI only, `hugo --gc --minify` at `.github/workflows/hugo.yml:56-58`, on push to `main` (`:7`) or manual dispatch (`:10`). No `package.json` or Makefile. README documents no commands.
 - **Config:** `config.toml` (`baseURL` at `:3`), post front matter, `HUGO_ENVIRONMENT=production` in CI (`hugo.yml:54`). No env vars or secrets.
-- **External boundaries:** Out: Formspree POST (`layouts/_default/contact.html:46`), Google Fonts (`layouts/partials/head.html`), mermaid from jsDelivr (`layouts/_default/baseof.html`), GitHub Pages deploy (`hugo.yml:60-62`). In: none.
+- **External boundaries:** Out: Formspree POST (`layouts/_default/contact.html:46`), Google Fonts (`layouts/partials/head.html`), mermaid from jsDelivr (`layouts/_default/baseof.html`). In: none.
 
 ## 1 · Architecture
 
@@ -86,7 +86,7 @@ No cron/queue flows.
 5. `content/posts/_index.md` renders through `list.html:32`, paginated via `where ... "Type" "posts"` (`:53`), no explicit sort. Inferred: Hugo default order (weight, then newest date).
 6. Post page renders via `single.html:3`, branch `eq .Section "posts"`. Other sections fall to the generic branch (`:168`) with no author card or share buttons.
 7. Optional features: `toc: true` (`single.html:87`), `video_embed` replaces hero with iframe (`:65`), `mermaid` fence calls `render-codeblock-mermaid.html:4` and loads mermaid from CDN.
-8. Home shows 7 newest posts (`section-blog.html:18`); featured list is separate (`section-featured-posts.html:5`).
+8. Featured list is separate (`section-featured-posts.html:5`).
 9. Search index picks it up automatically (`index.json:2-3`).
 10. Related posts use tag intersection over `.Site.Pages` (`related-posts.html:1`), which includes non-post pages.
 
@@ -108,7 +108,7 @@ Silent failures: author typo hides author (`with` at `single.html:29`); missing 
 ## 6 · Riskiest parts
 
 1. Hardcoded `/personal-blog/` paths (`scripts.js`, `config.toml`, post `image:` fields). Changing `baseURL` breaks search and images silently.
-2. Hugo version drift (0.134.2 CI vs 0.157.0 local); `.Scratch` (`index.json:1`) is deprecated in newer Hugo.
+2. Hugo version drift (0.134.2 CI vs 0.157.0 local).
 3. No PR build gate.
 4. `section-videos.html` / videos layout reference unconfigured params. Inert today.
 5. `.gitignore` malformed patterns.
@@ -124,8 +124,14 @@ Make `archetypes/default.md` match real posts: add `description`, `authors: [jsa
 Owner: `@jdot-santos` (`.github/CODEOWNERS:1`); shortlog shows one person (23 and 10 commits under two name spellings). No ADR folder.
 
 1. Is `/personal-blog/` a permanent subpath, or will the site move to the domain root?
-2. ~~Is `[params.videos]` intentionally missing?~~ Answered: the vendor config enables it and this site removed it (`docs/mria-theme.md`).
+2. Does Home show the 7 newest posts? `section-blog.html:18` takes the first 7 with no explicit sort.
 3. Should PRs get a `hugo` build check before merge?
-4. Is the Hugo pin (0.134.2) deliberate, or can CI use 0.157.0?
+4. Is the Hugo pin (0.134.2) deliberate, or can CI use 0.157.0? Is `.Scratch` (`index.json:1`) deprecated there?
 5. Does `gt .Params.authors N` (`single.html:40`) behave as intended with one author?
 6. Are `layouts/_default/videos.html` and `author.terms.html` used by anything?
+
+Audit: 48 claims checked, 1 removed, 2 moved to unknowns.
+
+- Removed: GitHub Pages deploy at `hugo.yml:60-62`. Those lines upload the artifact.
+- Moved to unknowns: `.Scratch` is deprecated in newer Hugo. The cited line only shows it in use.
+- Moved to unknowns: Home shows the 7 newest posts. The cited line has no sort.
